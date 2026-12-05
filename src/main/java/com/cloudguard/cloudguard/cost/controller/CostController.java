@@ -1,11 +1,8 @@
 package com.cloudguard.cloudguard.cost.controller;
 
 import com.cloudguard.cloudguard.cost.domain.CloudService;
-import com.cloudguard.cloudguard.cost.dto.CostCreateRequest;
+import com.cloudguard.cloudguard.cost.dto.*;
 import com.cloudguard.cloudguard.cost.domain.CostRecord;
-import com.cloudguard.cloudguard.cost.dto.MonthlyCostBreakdownResponse;
-import com.cloudguard.cloudguard.cost.dto.MonthlyCostResponse;
-import com.cloudguard.cloudguard.cost.dto.MonthlyServiceCostResponse;
 import com.cloudguard.cloudguard.cost.service.CostService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -44,6 +42,17 @@ public class CostController {
         BigDecimal totalCost = costService.calculateMonthlyCost(yearMonth);
 
         return new MonthlyCostResponse(yearMonth,totalCost);
+    }
+
+    @GetMapping
+    public List<CostRecordResponse> getMonthlyCostRecords(
+            @RequestParam("yearMonth")
+            @DateTimeFormat(pattern = "yyyy-MM") YearMonth yearMonth
+    ){
+        return costService.findMonthlyCostRecords(yearMonth)
+                .stream()
+                .map(costRecord -> CostRecordResponse.from(costRecord))
+                .toList();
     }
 
     @GetMapping("/monthly/by-service")

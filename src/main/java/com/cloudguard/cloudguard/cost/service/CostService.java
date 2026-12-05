@@ -6,7 +6,6 @@ import com.cloudguard.cloudguard.cost.domain.CostSource;
 import com.cloudguard.cloudguard.cost.domain.MonthlyCost;
 import com.cloudguard.cloudguard.cost.repository.CostRecordRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -117,6 +116,18 @@ public class CostService {
         );
 
         return costRecordRepository.save(costRecord);
+    }
+
+    public List<CostRecord> findMonthlyCostRecords(YearMonth yearMonth) {
+        if(yearMonth == null) {
+            throw new IllegalArgumentException("조회할 연월은 필수입니다.");
+        }
+
+        LocalDate startDate = yearMonth.atDay(1);
+        LocalDate endDate = yearMonth.atEndOfMonth();
+
+        return costRecordRepository.findByUsageDateBetweenOrderByUsageDateAscIdAsc(startDate, endDate);
+
     }
 
 }

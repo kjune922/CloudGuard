@@ -15,6 +15,10 @@ public interface CostRecordRepository extends JpaRepository<CostRecord,Long> {
             LocalDate startDate,
             LocalDate endDate
     );
+    List<CostRecord> findByUsageDateBetweenOrderByUsageDateAscIdAsc(
+            LocalDate startDate,
+            LocalDate endDate
+    );
     List<CostRecord> findByServiceAndUsageDateBetween(
             CloudService service,
             LocalDate startDate,
@@ -25,4 +29,5 @@ public interface CostRecordRepository extends JpaRepository<CostRecord,Long> {
             LocalDate usageDate,
             CostSource source
     );
+
 }

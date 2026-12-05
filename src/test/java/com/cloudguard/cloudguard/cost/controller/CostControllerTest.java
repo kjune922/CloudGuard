@@ -2,6 +2,7 @@ package com.cloudguard.cloudguard.cost.controller;
 
 import com.cloudguard.cloudguard.cost.domain.CloudService;
 import com.cloudguard.cloudguard.cost.domain.CostRecord;
+import com.cloudguard.cloudguard.cost.domain.CostSource;
 import com.cloudguard.cloudguard.cost.service.CostService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,9 +14,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -169,6 +172,8 @@ class CostControllerTest {
         verifyNoInteractions(costService);
     }
 
+
+
     @ParameterizedTest
     @MethodSource("invalidCostCreateRequests")
     void 비용등록시_필수값이_누락되면_400(String requestBody, String expectedMessage) throws Exception {
@@ -260,5 +265,44 @@ class CostControllerTest {
                             """
                 )
         );
+    }
+
+    @Test
+    void 월별_비용_기록_목록조회() throws Exception {
+        // given으로 서비스가 AWS 기록 1건, 수동기록 1건 돌려준다고 가정함
+        CostRecord awsRecord = new CostRecord(
+                CloudService.EC2,
+                new BigDecimal("0.52"),
+                LocalDate.of(2026,11,1),
+                CostSource.AWS_COST_EXPLORER
+        );
+        CostRecord manualRecord = new CostRecord(
+                CloudService.S3,
+                new BigDecimal("100"),
+                LocalDate.of(2026,11,5),
+                CostSource.MANUAL
+        );
+
+        given(costService.findMonthlyCostRecords(YearMonth.of(2026,11)))
+                .willReturn(List.of(awsRecord,manualRecord));
+
+        // when 하고 then
+
+        mockMvc.perform(get("/api/costs").param("yearMonth", "2026-11"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].service").value("EC2"))
+                .andExpect(jsonPath("$[0].source").value("AWS_COST_EXPLORER"))
+                .andExpect(jsonPath("$[1].service").value("S3"))
+                .andExpect(jsonPath("$[1].source").value("MANUAL"));
+    }
+
+    @Test
+    void 월별_비용_기록_목록조회_잘못된연월이면_400() throws Exception{
+        mockMvc.perform(get("/api/costs").param("yearMonth", "2026-13"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PARAMETER_FORMAT"));
+
+        verifyNoInteractions(costService);
     }
 }
