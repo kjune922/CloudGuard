@@ -23,3 +23,8 @@ export const SOURCE_LABEL: Record<CostSource, string> = {
 }
 
 export const SERVICES: CloudService[] = ['EC2', 'RDS', 'S3', 'OTHER']
+
+// 빈 입력은 null로 보내서, "필수입니다" 검증을 서버가 하도록 합니다.
+export function toNumberOrNull(value: string) {
+  return value.trim() === '' ? null : Number(value)
+}

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { getBudgetStatus, getCostBreakdown, getCostRecords } from './api/cloudguard'
 import type { BudgetStatusResponse, CostRecordResponse, MonthlyCostBreakdownResponse } from './api/types'
+import { BudgetForm } from './components/BudgetForm'
 import { BudgetStatusCard } from './components/BudgetStatusCard'
 import { CostRecordTable } from './components/CostRecordTable'
+import { ManualCostForm } from './components/ManualCostForm'
 import { ServiceBreakdown } from './components/ServiceBreakdown'
 import { currentYearMonth } from './format'
 import './App.css'
@@ -43,6 +45,9 @@ function App() {
     }
   }, [yearMonth, reloadKey])
 
+  // 저장이 끝나면 같은 달을 다시 조회해서 카드와 표를 갱신합니다.
+  const reload = () => setReloadKey((key) => key + 1)
+
   return (
     <div className="page">
       <header className="page-header">
@@ -57,7 +62,7 @@ function App() {
             onChange={(e) => e.target.value && setYearMonth(e.target.value)}
             aria-label="조회 월"
           />
-          <button type="button" onClick={() => setReloadKey((key) => key + 1)} disabled={loading}>
+          <button type="button" onClick={reload} disabled={loading}>
             {loading ? '불러오는 중' : '새로고침'}
           </button>
         </div>
@@ -69,6 +74,14 @@ function App() {
         <main className="dashboard">
           <BudgetStatusCard budget={data.budget} />
           <ServiceBreakdown breakdown={data.breakdown} />
+          {/* key가 바뀌면 폼을 새로 만들어 입력칸을 현재 값으로 다시 채웁니다. */}
+          <BudgetForm
+            key={`${yearMonth}-${data.budget?.monthlyLimit ?? 'none'}`}
+            yearMonth={yearMonth}
+            currentLimit={data.budget?.monthlyLimit ?? null}
+            onSaved={reload}
+          />
+          <ManualCostForm key={yearMonth} yearMonth={yearMonth} onSaved={reload} />
           <div className="full-width">
             <CostRecordTable records={data.records} />
           </div>
